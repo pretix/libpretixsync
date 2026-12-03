@@ -13,6 +13,7 @@ class FakeConfigStore(var organizer_slug: String = "demo", var event_slug: Strin
     private val last_status_data: String? = null
     private var allow_search = false
     private var gate_id: Long = 0
+    private var questionnaire_support: Boolean? = false
     fun setAllow_search(allow_search: Boolean) {
         this.allow_search = allow_search
     }
@@ -125,6 +126,14 @@ class FakeConfigStore(var organizer_slug: String = "demo", var event_slug: Strin
     override fun setKnownPretixVersion(`val`: Long) {}
     override fun getKnownPretixVersion(): Long {
         return 0L
+    }
+
+    override fun setQuestionnaireSupportEnabled(`val`: Boolean?) {
+        questionnaire_support = `val`
+    }
+
+    override fun getQuestionnaireSupportEnabled(): Boolean? {
+        return questionnaire_support
     }
 
     override fun getAutoSwitchRequested(): Boolean {
