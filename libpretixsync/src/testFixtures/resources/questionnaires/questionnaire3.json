@@ -1,0 +1,44 @@
+{
+  "id": 1,
+  "type": "position_purchase",
+  "internal_name": "Testcase 3",
+  "items": [
+    1
+  ],
+  "position": 5,
+  "all_sales_channels": true,
+  "limit_sales_channels": [],
+  "compat_personalization": false,
+  "rows": [
+    {
+      "datafield": {
+        "id": 1,
+        "internal_name": "Test",
+        "identifier": "AAAABBBC",
+        "type": "B",
+        "show_during_checkin": false,
+        "print_on_invoice": false,
+        "print_on_invoice_label": {},
+        "valid_number_min": null,
+        "valid_number_max": null,
+        "valid_date_min": null,
+        "valid_date_max": null,
+        "valid_datetime_min": null,
+        "valid_datetime_max": null,
+        "valid_string_length_max": null,
+        "valid_string_length_min": null,
+        "valid_file_portrait": false,
+        "options": []
+      },
+      "required": true,
+      "label": {
+        "en": "Test"
+      },
+      "help_text": {},
+      "dependency_datafield": null,
+      "dependency_values": [],
+      "rendered_help_text": "",
+      "cooked_id": 51000000133
+    }
+  ]
+}

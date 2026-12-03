@@ -2,12 +2,12 @@ package eu.pretix.libpretixsync.check
 
 import eu.pretix.libpretixsync.db.Answer
 import eu.pretix.libpretixsync.db.BaseDatabaseTest
-import eu.pretix.libpretixsync.db.NonceGenerator
 import eu.pretix.libpretixsync.sync.CheckInListSyncAdapter
 import eu.pretix.libpretixsync.sync.EventSyncAdapter
 import eu.pretix.libpretixsync.sync.ItemSyncAdapter
 import eu.pretix.libpretixsync.sync.OrderSyncAdapter
 import eu.pretix.libpretixsync.sync.QuestionSyncAdapter
+import eu.pretix.libpretixsync.sync.QuestionnaireSyncAdapter
 import eu.pretix.libpretixsync.sync.SubEventSyncAdapter
 import eu.pretix.pretixscan.scanproxy.tests.test.FakeConfigStore
 import eu.pretix.pretixscan.scanproxy.tests.test.FakeFileStorage
@@ -901,6 +901,7 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question1.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
         val r = p!!.check(mapOf("demo" to 1L), "fem3hggggag8q38qkx35c2panqr5xjq8")
         assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
@@ -911,8 +912,9 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question3.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
-        val r = p!!.check(mapOf("demo" to 1L), "fem3hggggag8q38qkx35c2panqr5xjq8")
+        val r = p!!.check(mapOf("demo" to 1L), "kc855mh2e4cp6ye7xvpg3b4ye7n7xyma")
         assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
     }
 
@@ -921,6 +923,7 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question1.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
         val r = p!!.check(mapOf("demo" to 1L), "kc855mh2e4cp6ye7xvpg3b4ye7n7xyma")
         assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
@@ -931,6 +934,7 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question1.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
         var r = p!!.check(mapOf("demo" to 1L), "kfndgffgyw4tdgcacx6bb3bgemq69cxj", "barcode", ArrayList(), false, true, TicketCheckProvider.CheckInType.ENTRY, allowQuestions = false)
         assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
@@ -941,8 +945,9 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question1.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
-        var r = p!!.check(mapOf("demo" to 1L), "kfndgffgyw4tdgcacx6bb3bgemq69cxj")
+        var r = p!!.check(mapOf("demo" to 1L), "VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY")
         assertEquals(TicketCheckProvider.CheckResult.Type.ANSWERS_REQUIRED, r.type)
         assertEquals(1, r.requiredAnswers?.size)
         val ra = r.requiredAnswers!![0]
@@ -951,12 +956,12 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         val answers = ArrayList<Answer>()
         answers.add(Answer(ra.question.toModel(), "True"))
 
-        r = p!!.check(mapOf("demo" to 1L), "kfndgffgyw4tdgcacx6bb3bgemq69cxj", "barcode", answers, false, false, TicketCheckProvider.CheckInType.ENTRY)
+        r = p!!.check(mapOf("demo" to 1L), "VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY", "barcode", answers, false, false, TicketCheckProvider.CheckInType.ENTRY)
         assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
 
         val qciList = db.queuedCheckInQueries.selectAll().executeAsList()
         assertEquals(1, qciList.size.toLong())
-        assertEquals("kfndgffgyw4tdgcacx6bb3bgemq69cxj", qciList[0].secret)
+        assertEquals("VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY", qciList[0].secret)
         assertEquals("[{\"answer\":\"True\",\"question\":1}]", qciList[0].answers)
     }
 
@@ -965,6 +970,7 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
         QuestionSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
             jsonResource("questions/question2.json")
         )
+        configStore!!.questionnaireSupportEnabled = false
 
         var r = p!!.check(mapOf("demo" to 1L), "kfndgffgyw4tdgcacx6bb3bgemq69cxj")
         assertEquals(TicketCheckProvider.CheckResult.Type.ANSWERS_REQUIRED, r.type)
@@ -979,6 +985,75 @@ class AsyncCheckProviderTest : BaseDatabaseTest() {
 
         val qciList = db.queuedCheckInQueries.selectAll().executeAsList()
         assertEquals(0, qciList.size.toLong())
+    }
+
+    @Test
+    fun testQuestionnairesForOtherItem() {
+        QuestionnaireSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
+            jsonResource("questionnaires/questionnaire1.json")
+        )
+        configStore!!.questionnaireSupportEnabled = true
+
+        val r = p!!.check(mapOf("demo" to 1L), "fem3hggggag8q38qkx35c2panqr5xjq8")
+        assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
+    }
+
+    @Test
+    fun testQuestionnairesNotDuringCheckin() {
+        QuestionnaireSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
+            jsonResource("questionnaires/questionnaire3.json")
+        )
+        configStore!!.questionnaireSupportEnabled = true
+
+        val r = p!!.check(mapOf("demo" to 1L), "kc855mh2e4cp6ye7xvpg3b4ye7n7xyma")
+        assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
+    }
+
+    @Test
+    fun testQuestionnairesFilled() {
+        QuestionnaireSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
+            jsonResource("questionnaires/questionnaire1.json")
+        )
+        configStore!!.questionnaireSupportEnabled = true
+
+        val r = p!!.check(mapOf("demo" to 1L), "kc855mh2e4cp6ye7xvpg3b4ye7n7xyma")
+        assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
+    }
+
+    @Test
+    fun testQuestionnairesIgnored() {
+        QuestionnaireSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
+            jsonResource("questionnaires/questionnaire1.json")
+        )
+        configStore!!.questionnaireSupportEnabled = true
+
+        var r = p!!.check(mapOf("demo" to 1L), "kfndgffgyw4tdgcacx6bb3bgemq69cxj", "barcode", ArrayList(), false, true, TicketCheckProvider.CheckInType.ENTRY, allowQuestions = false)
+        assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
+    }
+
+    @Test
+    fun testQuestionnairesRequired() {
+        QuestionnaireSyncAdapter(db, FakeFileStorage(), "demo", fakeApi!!, "", null).standaloneRefreshFromJSON(
+            jsonResource("questionnaires/questionnaire1.json")
+        )
+        configStore!!.questionnaireSupportEnabled = true
+
+        var r = p!!.check(mapOf("demo" to 1L), "VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY")
+        assertEquals(TicketCheckProvider.CheckResult.Type.ANSWERS_REQUIRED, r.type)
+        assertEquals(1, r.requiredAnswers?.size)
+        val ra = r.requiredAnswers!![0]
+        assertEquals(1, ra.question.server_id)
+
+        val answers = ArrayList<Answer>()
+        answers.add(Answer(ra.question.toModel(), "True"))
+
+        r = p!!.check(mapOf("demo" to 1L), "VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY", "barcode", answers, false, false, TicketCheckProvider.CheckInType.ENTRY)
+        assertEquals(TicketCheckProvider.CheckResult.Type.VALID, r.type)
+
+        val qciList = db.queuedCheckInQueries.selectAll().executeAsList()
+        assertEquals(1, qciList.size.toLong())
+        assertEquals("VQwFXDZWhoXDuXBvKxWqq76kVtLlFWaY", qciList[0].secret)
+        assertEquals("[{\"answer\":\"True\",\"question\":\"AAAABBBC\"}]", qciList[0].answers)
     }
 
     @Test
