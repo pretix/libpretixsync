@@ -49,7 +49,7 @@ abstract class QuestionLike {
     @Throws(ValidationException::class)
     fun cleanAnswer(
         answer: String?,
-        opts: List<QuestionOption>,
+        selectedOptions: List<QuestionOption>,
         allAnswersAreOptional: Boolean
     ): String {
         val type = this.type
@@ -59,7 +59,7 @@ abstract class QuestionLike {
                     throw ValidationException("Question is required")
                 }
             } else if (type == QuestionType.C || type == QuestionType.M) {
-                if (opts.isEmpty()) {
+                if (selectedOptions.isEmpty()) {
                     throw ValidationException("Question is required")
                 }
             } else if (answer == null || answer.trim { it <= ' ' } == "") {
@@ -91,13 +91,13 @@ abstract class QuestionLike {
             return if (answer == "True" || answer == "true") "True" else "False"
         } else if (type == QuestionType.C) {
             return if (serializeOptionToIdentifier) {
-                opts.firstOrNull()?.identifier ?: throw ValidationException("Invalid choice supplied")
+                selectedOptions.firstOrNull()?.identifier ?: throw ValidationException("Invalid choice supplied")
             } else {
-                opts.firstOrNull()?.serverId?.toString() ?: throw ValidationException("Invalid choice supplied")
+                selectedOptions.firstOrNull()?.serverId?.toString() ?: throw ValidationException("Invalid choice supplied")
             }
         } else if (type == QuestionType.M) {
             val validChoices: MutableSet<String?> = HashSet<String?>()
-            for (o in opts) {
+            for (o in selectedOptions) {
                 if (serializeOptionToIdentifier) {
                     validChoices.add(o.identifier)
                 } else {
