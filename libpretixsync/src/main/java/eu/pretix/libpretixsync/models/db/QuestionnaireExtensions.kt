@@ -2,7 +2,6 @@ package eu.pretix.libpretixsync.models.db
 
 import eu.pretix.libpretixsync.check.QuestionType
 import eu.pretix.libpretixsync.db.QuestionOption
-import eu.pretix.libpretixsync.sqldelight.Closing
 import eu.pretix.libpretixsync.sqldelight.Questionnaire
 import eu.pretix.libpretixsync.sqldelight.SafeOffsetDateTimeMapper
 import eu.pretix.libpretixsync.utils.I18nString
@@ -11,13 +10,9 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.math.BigDecimal
-import java.math.RoundingMode
-import java.text.DateFormat
-import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.util.TimeZone
 import eu.pretix.libpretixsync.models.Questionnaire as QuestionnaireModel
 
 fun Questionnaire.toModel(): QuestionnaireModel {
@@ -27,27 +22,31 @@ fun Questionnaire.toModel(): QuestionnaireModel {
     val rows = mutableListOf<QuestionnaireModel.RowSpec>()
     for (i in 0 until jRows.length()) {
         val jRow = jRows.getJSONObject(i)
-        val jDatafield = jRow.getJSONObject("datafield")
+        val datafield = if (!jRow.isNull("datafield")) {
+            val jDatafield = jRow.getJSONObject("datafield")
+            QuestionnaireModel.DataField(
+                serverId = if (jDatafield.isNull("id")) 0L else jDatafield.getLong("id"),
+                identifier = jDatafield.getString("identifier"),
+                showDuringCheckin = jDatafield.getBoolean("show_during_checkin"),
+                printOnInvoice = jDatafield.getBoolean("print_on_invoice"),
+                printOnInvoiceLabel = if (jDatafield.isNull("print_on_invoice_label")) null else I18nString.toString(jDatafield.getJSONObject("print_on_invoice_label")) ?: "",
+                validNumberMin = parseBigDecimal(jDatafield, "valid_number_min"),
+                validNumberMax = parseBigDecimal(jDatafield, "valid_number_max"),
+                validDatetimeMin = SafeOffsetDateTimeMapper.decode(jDatafield, "valid_datetime_min"),
+                validDatetimeMax = SafeOffsetDateTimeMapper.decode(jDatafield, "valid_datetime_max"),
+                validDateMin = parseLocalDate(jDatafield, "valid_date_min"),
+                validDateMax = parseLocalDate(jDatafield, "valid_date_max"),
+                validStringLengthMax = parseLong(jDatafield, "valid_string_length_max"),
+                validStringLengthMin = parseLong(jDatafield, "valid_string_length_min"),
+                validFilePortrait = jDatafield.getBoolean("valid_file_portrait"),
+                type = parseType(jDatafield),
+                internalName = jDatafield.getString("internal_name"),
+                options = parseOptions(jDatafield),
+            )
+        } else {
+            null
+        }
 
-        val datafield = QuestionnaireModel.DataField(
-            serverId = if (jDatafield.isNull("id")) 0L else jDatafield.getLong("id"),
-            identifier = jDatafield.getString("identifier"),
-            showDuringCheckin = jDatafield.getBoolean("show_during_checkin"),
-            printOnInvoice = jDatafield.getBoolean("print_on_invoice"),
-            printOnInvoiceLabel = if (jDatafield.isNull("print_on_invoice_label")) null else I18nString.toString(jDatafield.getJSONObject("print_on_invoice_label")) ?: "",
-            validNumberMin = parseBigDecimal(jDatafield, "valid_number_min"),
-            validNumberMax = parseBigDecimal(jDatafield, "valid_number_max"),
-            validDatetimeMin = SafeOffsetDateTimeMapper.decode(jDatafield, "valid_datetime_min"),
-            validDatetimeMax = SafeOffsetDateTimeMapper.decode(jDatafield, "valid_datetime_max"),
-            validDateMin = parseLocalDate(jDatafield, "valid_date_min"),
-            validDateMax = parseLocalDate(jDatafield, "valid_date_max"),
-            validStringLengthMax = parseLong(jDatafield, "valid_string_length_max"),
-            validStringLengthMin = parseLong(jDatafield, "valid_string_length_min"),
-            validFilePortrait = jDatafield.getBoolean("valid_file_portrait"),
-            type = parseType(jDatafield),
-            internalName = jDatafield.getString("internal_name"),
-            options = parseOptions(jDatafield),
-        )
         val row = QuestionnaireModel.RowSpec(
             dataField = datafield,
             required = jRow.getBoolean("required"),
