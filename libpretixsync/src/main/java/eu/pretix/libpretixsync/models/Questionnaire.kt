@@ -46,9 +46,9 @@ class Questionnaire(
 
     data class RowSpec(
         val required: Boolean,
-        val label: String,
-        val helpText: String,
-        val renderedHelpText: String,
+        val label: String?,
+        val helpText: String?,
+        val renderedHelpText: String?,
         val dependencyDataField: String?,
         val dependencyValues: List<String>,
         val dataField: DataField?
@@ -69,9 +69,9 @@ class Questionnaire(
 
     data class Row(
         override val required: Boolean,
-        val label: String,
-        val helpText: String,
-        val renderedHelpText: String,
+        val label: String?,
+        val helpText: String?,
+        val renderedHelpText: String?,
         val parent: Questionnaire,
         val dependencyDataField: String?,
         override val dependencyValues: List<String>,
@@ -84,7 +84,7 @@ class Questionnaire(
                 ?: throw IllegalArgumentException("Cannot use text block as QuestionLike")
 
         override val question: String
-            get() = label
+            get() = label ?: dataField?.identifier ?: "Unnamed row"
 
         override val identifier: String
             get() = dataField?.identifier
