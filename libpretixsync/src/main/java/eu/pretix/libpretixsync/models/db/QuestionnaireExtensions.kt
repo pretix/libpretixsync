@@ -51,9 +51,9 @@ fun Questionnaire.toModel(): QuestionnaireModel {
         val row = QuestionnaireModel.RowSpec(
             dataField = datafield,
             required = jRow.getBoolean("required"),
-            label = I18nString.toString(jRow.getJSONObject("label")) ?: "",
-            helpText = I18nString.toString(jRow.getJSONObject("help_text")) ?: "",
-            renderedHelpText = jRow.getString("rendered_help_text"),
+            label = if (!jRow.isNull("label")) I18nString.toString(jRow.getJSONObject("label")) ?: "" else "",
+            helpText = if (!jRow.isNull("help_text")) I18nString.toString(jRow.getJSONObject("help_text")) ?: "" else "",
+            renderedHelpText = if (!jRow.isNull("rendered_help_text")) jRow.getString("rendered_help_text") else "",
             dependencyDataField = if (jRow.isNull("dependency_datafield")) null else jRow.getString("dependency_datafield"),
             dependencyValues = parseStringList(jRow.getJSONArray("dependency_values")),
         )
